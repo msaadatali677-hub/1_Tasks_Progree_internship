@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tidemark Focus Timer</title>
+<meta name="description" content="Tidemark is a desk timer that shows your remaining focus time at a glance.">
+<style>
+/* ---------- Tokens & reset ---------- */
+:root {
+  --bg: #f6f4ef;
+  --surface: #ffffff;
+  --ink: #14232b;
+  --muted: #52646d;
+  --accent: #0b6e6a;
+  --accent-ink: #ffffff;
+  --line: #ddd8cd;
+  --radius: 16px;
+  --gutter: 1rem;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.6;
+  color: var(--ink);
+  background: var(--bg);
+  overflow-wrap: break-word;
+}
+img, svg { display: block; max-width: 100%; height: auto; }
+a { color: inherit; }
+ul, ol { list-style: none; }
+h1, h2, h3 { line-height: 1.15; text-wrap: balance; }
+h1 { font-size: clamp(2rem, 7vw, 3.75rem); letter-spacing: -0.02em; }
+h2 { font-size: clamp(1.5rem, 4.5vw, 2.5rem); }
+h3 { font-size: 1.2rem; }
+section { scroll-margin-top: 1rem; }
+
+.container { width: min(100% - 2 * var(--gutter), 1120px); margin-inline: auto; }
+.skip-link { position: absolute; left: var(--gutter); top: -100px; background: var(--ink); color: #fff; padding: .5rem 1rem; z-index: 10; }
+.skip-link:focus { top: .5rem; }
+:focus-visible { outline: 3px solid #e08a1e; outline-offset: 2px; }
+
+.button {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 48px; padding: .75rem 1.5rem;
+  border: 2px solid var(--accent); border-radius: 999px;
+  background: var(--accent); color: var(--accent-ink);
+  font: inherit; font-weight: 600; text-decoration: none; text-align: center; cursor: pointer;
+}
+.button--ghost { background: transparent; color: var(--accent); }
+
+/* ---------- Header (Flexbox) ---------- */
+.site-header { border-bottom: 1px solid var(--line); background: var(--surface); }
+.header-inner { display: flex; flex-direction: column; align-items: center; gap: .5rem; padding-block: 1rem; }
+.logo { font-weight: 800; font-size: 1.35rem; text-decoration: none; }
+.nav-list { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem .875rem; }
+.nav-list a { display: inline-block; padding: .5rem .25rem; text-decoration: none; color: var(--muted); }
+.nav-list a:hover { color: var(--accent); }
+
+/* ---------- Hero (Grid) ---------- */
+.hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem; padding-block: 3rem; text-align: center; }
+.eyebrow { color: var(--accent); font-weight: 700; margin-bottom: .75rem; }
+.lead { color: var(--muted); font-size: 1.125rem; margin: 1rem auto 0; max-width: 34rem; }
+.actions { display: flex; flex-direction: column; gap: .75rem; margin-top: 1.75rem; }
+.hero figure { justify-self: center; width: 100%; max-width: 420px; }
+.hero figcaption { color: var(--muted); font-size: .9rem; margin-top: .75rem; text-align: center; }
+
+/* ---------- Sections ---------- */
+.section { padding-block: 3.5rem; }
+.section--alt { background: var(--surface); border-block: 1px solid var(--line); }
+.section-heading { text-align: center; max-width: 40rem; margin: 0 auto 2rem; }
+.section-heading p { color: var(--muted); margin-top: .75rem; }
+
+/* ---------- Card grids ---------- */
+.grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.card { background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.5rem; min-width: 0; }
+.card p { color: var(--muted); margin-top: .5rem; }
+.step-number { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; margin-bottom: 1rem; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+
+/* ---------- Pricing ---------- */
+.plan { display: flex; flex-direction: column; gap: 1rem; background: var(--surface); }
+.plan--featured { border: 2px solid var(--accent); }
+.plan .price { font-size: 2.5rem; font-weight: 800; color: var(--ink); }
+.plan ul { flex: 1; }
+.plan li { padding-block: .5rem; border-bottom: 1px solid var(--line); }
+
+/* ---------- Signup form ---------- */
+.signup { display: flex; flex-direction: column; gap: .75rem; max-width: 34rem; margin-inline: auto; }
+.signup label { font-weight: 600; }
+.signup input { width: 100%; min-width: 0; min-height: 48px; padding: .75rem 1rem; font: inherit; border: 1px solid var(--muted); border-radius: 999px; background: var(--surface); color: var(--ink); }
+.signup-row { display: flex; flex-direction: column; gap: .75rem; }
+.form-note { color: var(--muted); font-size: .9rem; text-align: center; }
+
+/* ---------- Footer ---------- */
+.site-footer { background: var(--ink); color: #e8eef0; padding-block: 2rem; }
+.footer-inner { display: flex; flex-direction: column; align-items: center; gap: 1rem; text-align: center; }
+
+/* ========== Media queries (mobile-first) ========== */
+
+/* Large phones */
+@media (min-width: 480px) {
+  :root { --gutter: 1.25rem; }
+  .actions { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+}
+
+/* Small tablets */
+@media (min-width: 600px) {
+  .features-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .signup-row { flex-direction: row; }
+  .signup-row input { flex: 1; }
+}
+
+/* Tablets */
+@media (min-width: 768px) {
+  :root { --gutter: 2rem; }
+  .header-inner { flex-direction: row; justify-content: space-between; }
+  .steps-grid, .pricing-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .section { padding-block: 5rem; }
+  .footer-inner { flex-direction: row; justify-content: space-between; text-align: left; }
+}
+
+/* Landscape tablets and desktops */
+@media (min-width: 1024px) {
+  .hero { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; text-align: left; padding-block: 5.5rem; }
+  .lead { margin-inline: 0; }
+  .actions { justify-content: flex-start; }
+  .features-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* Short landscape phones */
+@media (orientation: landscape) and (max-height: 500px) {
+  .hero { padding-block: 2rem; }
+  .hero figure { max-width: 260px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="logo" href="#main">Tidemark</a>
+    <nav aria-label="Primary">
+      <ul class="nav-list">
+        <li><a href="#features">Features</a></li>
+        <li><a href="#how">How it works</a></li>
+        <li><a href="#pricing">Pricing</a></li>
+        <li><a href="#signup">Updates</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="container hero" aria-labelledby="hero-title">
+    <div>
+      <p class="eyebrow">The desk timer for deep work</p>
+      <h1 id="hero-title">See your focus time, not another screen.</h1>
+      <p class="lead">Tidemark shows the minutes you have left as a slowly falling tide of light. Turn the dial, put your phone away and start.</p>
+      <div class="actions">
+        <a class="button" href="#pricing">View pricing</a>
+        <a class="button button--ghost" href="#how">How it works</a>
+      </div>
+    </div>
+    <figure>
+      <svg viewBox="0 0 400 400" role="img" aria-label="Round desk timer with a half-full display reading 25 minutes">
+        <circle cx="200" cy="200" r="190" fill="#14232b"/>
+        <circle cx="200" cy="200" r="158" fill="#e5f1ef"/>
+        <path d="M44 218 Q122 188 200 218 T356 218 A158 158 0 0 1 44 218Z" fill="#0b6e6a"/>
+        <text x="200" y="170" text-anchor="middle" font-family="system-ui, sans-serif" font-size="76" font-weight="800" fill="#14232b">25</text>
+        <text x="200" y="292" text-anchor="middle" font-family="system-ui, sans-serif" font-size="24" fill="#ffffff">minutes left</text>
+      </svg>
+      <figcaption>Concept illustration of the Tidemark timer.</figcaption>
+    </figure>
+  </section>
+
+  <section id="features" class="section section--alt" aria-labelledby="features-title">
+    <div class="container">
+      <header class="section-heading">
+        <h2 id="features-title">Built to stay out of your way</h2>
+        <p>Four features, one dial, no feed.</p>
+      </header>
+      <div class="grid features-grid">
+        <article class="card"><h3>Glanceable display</h3><p>The light level shows remaining time without any reading.</p></article>
+        <article class="card"><h3>One-dial setup</h3><p>Twist to set a session and press once to begin.</p></article>
+        <article class="card"><h3>Silent alerts</h3><p>A gentle pulse tells you when it's time for a break.</p></article>
+        <article class="card"><h3>USB-C power</h3><p>Charge it with the cable already on your desk.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section id="how" class="section" aria-labelledby="how-title">
+    <div class="container">
+      <header class="section-heading"><h2 id="how-title">How it works</h2></header>
+      <ol class="grid steps-grid" role="list">
+        <li class="card"><span class="step-number" aria-hidden="true">1</span><h3>Set</h3><p>Turn the dial to choose your session length.</p></li>
+        <li class="card"><span class="step-number" aria-hidden="true">2</span><h3>Focus</h3><p>Work while the tide of light slowly falls.</p></li>
+        <li class="card"><span class="step-number" aria-hidden="true">3</span><h3>Rest</h3><p>Take a break when the display pulses.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="pricing" class="section section--alt" aria-labelledby="pricing-title">
+    <div class="container">
+      <header class="section-heading">
+        <h2 id="pricing-title">Choose your setup</h2>
+        <p>Sample prices for this demonstration product.</p>
+      </header>
+      <div class="grid pricing-grid">
+        <article class="card plan">
+          <h3>Solo</h3><p class="price">$49</p>
+          <ul><li>1 timer</li><li>USB-C cable</li><li>1-year warranty</li></ul>
+          <a class="button button--ghost" href="#signup">Choose Solo</a>
+        </article>
+        <article class="card plan plan--featured">
+          <h3>Pair</h3><p class="price">$89</p>
+          <ul><li>2 timers</li><li>2 USB-C cables</li><li>2-year warranty</li></ul>
+          <a class="button" href="#signup">Choose Pair</a>
+        </article>
+        <article class="card plan">
+          <h3>Team</h3><p class="price">$199</p>
+          <ul><li>5 timers</li><li>5 USB-C cables</li><li>2-year warranty</li></ul>
+          <a class="button button--ghost" href="#signup">Choose Team</a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="signup" class="section" aria-labelledby="signup-title">
+    <div class="container">
+      <header class="section-heading">
+        <h2 id="signup-title">Get launch updates</h2>
+        <p>Leave your email to hear when Tidemark ships.</p>
+      </header>
+      <!-- Demo form: connect "action" to your own form handler -->
+      <form class="signup" action="#signup" method="get">
+        <label for="email">Email address</label>
+        <div class="signup-row">
+          <input id="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+          <button class="button" type="submit">Notify me</button>
+        </div>
+        <p class="form-note">Demo only: no data is stored.</p>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <p>&copy; 2026 Tidemark (fictional product)</p>
+    <p><a href="#main">Back to top</a></p>
+  </div>
+</footer>
+</body>
+</html>
